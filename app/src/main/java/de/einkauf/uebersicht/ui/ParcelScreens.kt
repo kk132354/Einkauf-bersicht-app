@@ -59,7 +59,9 @@ fun ParcelsScreen(onMenu: () -> Unit, onOpen: (Long) -> Unit, onOpenOrder: (Long
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(p.status.icon(), null, tint = p.status.color(), modifier = Modifier.size(28.dp)); Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("${Carriers.displayName(p.carrier, extra)} · ${p.trackingNumber}", style = MaterialTheme.typography.titleSmall)
+                                val numberLine = "${Carriers.displayName(p.carrier, extra)} · ${p.trackingNumber}"
+                                if (p.label.isNullOrBlank()) Text(numberLine, style = MaterialTheme.typography.titleSmall)
+                                else { Text(p.label!!, style = MaterialTheme.typography.titleSmall); Text(numberLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                 p.orderId?.let { orderById[it] }?.let { Text("${it.shop} · ${it.orderNumber}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                 p.estimatedDelivery?.let { Text(stringResource(R.string.eta, date(it)), style = MaterialTheme.typography.bodySmall) }
                                 if (p.delayNotified && p.status != ParcelStatus.DELIVERED) Text(stringResource(R.string.delayed), style = MaterialTheme.typography.bodySmall, color = StatusColors.bad)

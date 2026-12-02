@@ -5,8 +5,7 @@ import de.einkauf.uebersicht.data.db.MetaDao
 import de.einkauf.uebersicht.data.db.OrderStatus
 import de.einkauf.uebersicht.domain.CarrierDef
 import de.einkauf.uebersicht.domain.ImportTemplate
-import de.einkauf.uebersicht.domain.RegexTimeoutException
-import de.einkauf.uebersicht.domain.TimeLimitedCharSequence
+import de.einkauf.uebersicht.domain.RegexSafety
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -78,10 +77,8 @@ object ExtensionValidator {
 
     private fun checkRegex(rx: String?, what: String) {
         if (rx == null) return
-        if (rx.length > 300) throw ExtensionException("$what: Regex zu lang")
-        val compiled = try { Regex(rx) } catch (e: Exception) { throw ExtensionException("$what: ungültiger regulärer Ausdruck") }
-        // Probelauf gegen pathologische Eingabe
-        try { compiled.find(TimeLimitedCharSequence("a".repeat(2000) + "!", System.nanoTime() + 200_000_000L)) } catch (e: RegexTimeoutException) { throw ExtensionException("$what: Regex zu rechenintensiv") }
+        RegexSafety.problem(rx)?.let { throw ExtensionException("$what: Regex $it") }
+        try { Regex(rx) } catch (e: Exception) { throw ExtensionException("$what: ungültiger regulärer Ausdruck") }
     }
 
     fun parse(text: String): ExtensionManifest {

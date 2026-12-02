@@ -45,6 +45,13 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
+            all {
+                // Optional: Robolectric-Laufzeit aus einem lokalen Ordner laden (offline/CI mit Rate-Limit).
+                System.getenv("ROBOLECTRIC_DEPS")?.let { dir ->
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", dir)
+                }
+            }
         }
     }
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
@@ -90,6 +97,8 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core-ktx:1.6.1")
     testImplementation("androidx.room:room-testing:2.6.1")
-    testImplementation("com.icegreen:greenmail:2.0.1")
-    testImplementation("com.sun.mail:jakarta.mail:2.0.1")
+    testImplementation("com.icegreen:greenmail:1.6.15")
+    testImplementation("com.sun.mail:javax.mail:1.6.2")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

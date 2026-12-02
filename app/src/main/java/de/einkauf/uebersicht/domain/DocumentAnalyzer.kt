@@ -72,6 +72,6 @@ object DocumentMatcher {
         if (candidates.isEmpty()) return DocMatch(null, AssignStatus.UNASSIGNED)
         if (candidates.size > 1) return DocMatch(candidates.maxBy { it.value }.key, AssignStatus.SUGGESTED, "ambiguous")
         val (id, conf) = candidates.entries.first()
-        return if (conf >= 0.85f && !analysis.uncertain) DocMatch(id, AssignStatus.AUTO) else DocMatch(id, AssignStatus.SUGGESTED, "low_confidence")
+        return if (conf >= DocumentAnalyzer.UNCERTAIN_BELOW && !analysis.uncertain) DocMatch(id, AssignStatus.AUTO) else DocMatch(id, AssignStatus.SUGGESTED, "low_confidence")
     }
 }
