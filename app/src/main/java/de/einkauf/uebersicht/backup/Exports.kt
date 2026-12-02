@@ -54,7 +54,7 @@ object Csv {
         val safe = if (s.isNotEmpty() && s[0] in "=+@" || (s.startsWith("-") && s.length > 1 && !s[1].isDigit())) "'$s" else s
         return if (safe.any { it == ',' || it == '"' || it == '\n' || it == '\r' || it == ';' }) "\"" + safe.replace("\"", "\"\"") + "\"" else safe
     }
-    fun write(t: Table): String = "﻿" + (listOf(t.headers) + t.rows).joinToString("\r\n") { r -> r.joinToString(",") { esc(it) } } + "\r\n"
+    fun write(t: Table): String = "\uFEFF" + (listOf(t.headers) + t.rows).joinToString("\r\n") { r -> r.joinToString(",") { esc(it) } } + "\r\n"
 }
 
 /** Minimaler XLSX-Writer (Office Open XML) ohne Fremdbibliothek. */

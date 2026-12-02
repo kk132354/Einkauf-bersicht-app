@@ -41,6 +41,7 @@ android {
             )
         }
     }
+    bundle { language { enableSplit = false } } // In-App-Sprachwechsel braucht alle Sprachen im Paket
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

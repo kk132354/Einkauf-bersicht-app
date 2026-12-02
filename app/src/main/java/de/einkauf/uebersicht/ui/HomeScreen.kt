@@ -57,7 +57,8 @@ fun HomeScreen(onMenu: () -> Unit, onNavigate: (String) -> Unit, onOpenOrder: (L
     var syncing by remember { mutableStateOf(false) }
     val orderById = remember(orders) { orders.associateBy { it.id } }
     val alerts = remember(returns, refunds) { RefundMonitor.missing(returns, refunds, LocalDate.now()) }
-    val duplicates by produceState(0, orders) { value = runCatching { c.orders.detectDuplicates().size }.getOrDefault(0) }
+    var duplicates by remember { mutableStateOf(0) }
+    LaunchedEffect(orders) { duplicates = runCatching { c.orders.detectDuplicates().size }.getOrDefault(0) }
     val fin = remember(orders, payments, refunds) { FinanceCalculator.summarize(orders, payments, refunds, LocalDate.now()) }
     val unreachable = Integrations.all.filter { settings.isEnabled(it) && health[it]?.unreachable == true }
     val anySource = settings.enabledIntegrations.isNotEmpty()

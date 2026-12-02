@@ -53,6 +53,7 @@ class ImapMailSource {
         val p = if (cfg.ssl) "imaps" else "imap"
         put("mail.store.protocol", p)
         put("mail.$p.connectiontimeout", "15000"); put("mail.$p.timeout", "30000")
+        put("mail.$p.peek", "true") // BODY.PEEK: Nachrichten werden nie als gelesen markiert
         if (cfg.ssl) { put("mail.imaps.ssl.enable", "true"); put("mail.imaps.ssl.checkserveridentity", "true") }
     })
 

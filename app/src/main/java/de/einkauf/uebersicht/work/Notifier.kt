@@ -28,7 +28,6 @@ class Notifier(private val app: Context, private val settings: Settings) : Event
     private fun ctx(): Context = LocaleManager.wrap(app, settings.value.language)
 
     fun createChannels() {
-        if (Build.VERSION.SDK_INT < 26) return
         val nm = app.getSystemService(NotificationManager::class.java)
         val c = ctx()
         NotifType.values().forEach { t ->
@@ -40,6 +39,7 @@ class Notifier(private val app: Context, private val settings: Settings) : Event
 
     private fun channelId(t: NotifType) = "ch_" + t.name.lowercase()
 
+    @android.annotation.SuppressLint("MissingPermission") // hasPermission() wird geprüft, notify zusätzlich abgesichert
     fun post(type: NotifType, key: String, title: String, text: String, route: String? = null) {
         if (type !in settings.value.enabledNotifications || !hasPermission()) return
         val intent = Intent(app, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP; route?.let { putExtra(MainActivity.EXTRA_ROUTE, it) } }

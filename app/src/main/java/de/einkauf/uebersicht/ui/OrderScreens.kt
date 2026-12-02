@@ -237,7 +237,8 @@ fun OrderDetailScreen(orderId: Long, onBack: () -> Unit, onEdit: () -> Unit, onO
                 }
             }
             if (returns.isEmpty()) {
-                val deadline by produceState<Long?>(null, o) { value = c.returns.deadlineFor(o.id) }
+                var deadline by remember { mutableStateOf<Long?>(null) }
+                LaunchedEffect(o) { deadline = c.returns.deadlineFor(o.id) }
                 deadline?.let { Text(stringResource(R.string.return_until, date(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
 
