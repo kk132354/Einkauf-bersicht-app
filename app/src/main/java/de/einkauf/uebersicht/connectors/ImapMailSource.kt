@@ -8,6 +8,7 @@ import java.time.ZoneId
 import java.util.Date
 import java.util.Properties
 import javax.mail.AuthenticationFailedException
+import javax.mail.FetchProfile
 import javax.mail.Folder
 import javax.mail.Message
 import javax.mail.MessagingException
@@ -52,7 +53,7 @@ class ImapMailSource {
     private fun session(cfg: ImapConfig): Session = Session.getInstance(Properties().apply {
         val p = if (cfg.ssl) "imaps" else "imap"
         put("mail.store.protocol", p)
-        put("mail.$p.connectiontimeout", "15000"); put("mail.$p.timeout", "30000")
+        put("mail.$p.connectiontimeout", "15000"); put("mail.$p.timeout", "60000")
         put("mail.$p.peek", "true") // BODY.PEEK: Nachrichten werden nie als gelesen markiert
         if (cfg.ssl) { put("mail.imaps.ssl.enable", "true"); put("mail.imaps.ssl.checkserveridentity", "true") }
     })
@@ -85,14 +86,23 @@ class ImapMailSource {
             try {
                 val sinceDate = Date.from(since.atStartOfDay(ZoneId.systemDefault()).toInstant())
                 val found: Array<Message> = folder.search(SentDateTerm(ComparisonTerm.GE, sinceDate))
-                found.sortedByDescending { it.sentDate?.time ?: 0L }.take(limit * 4).mapNotNull { m ->
-                    val from = (m.from?.firstOrNull() as? InternetAddress)?.let { "${it.personal ?: ""} <${it.address}>" } ?: m.from?.firstOrNull()?.toString().orEmpty()
-                    if (filters.none { it in from.lowercase() }) return@mapNotNull null
-                    RawMessage(
-                        from = from, subject = m.subject.orEmpty(), body = bodyOf(m),
-                        dateMillis = m.sentDate?.time, messageId = (m as? MimeMessage)?.messageID.orEmpty(),
-                    )
-                }.take(limit)
+                // Kopfdaten gebündelt laden (statt je Mail einzeln) – sonst bricht Gmail bei vielen Mails ab
+                folder.fetch(found, FetchProfile().apply { add(FetchProfile.Item.ENVELOPE) })
+                fun fromOf(m: Message): String = runCatching {
+                    (m.from?.firstOrNull() as? InternetAddress)?.let { "${it.personal ?: ""} <${it.address}>" } ?: m.from?.firstOrNull()?.toString().orEmpty()
+                }.getOrDefault("")
+                val matching = found.map { it to fromOf(it) }
+                    .filter { (_, from) -> filters.any { it in from.lowercase() } }
+                    .sortedByDescending { (m, _) -> runCatching { m.sentDate?.time }.getOrNull() ?: 0L }
+                    .take(limit)
+                matching.mapNotNull { (m, from) ->
+                    runCatching {
+                        RawMessage(
+                            from = from, subject = m.subject.orEmpty(), body = bodyOf(m),
+                            dateMillis = m.sentDate?.time, messageId = (m as? MimeMessage)?.messageID.orEmpty(),
+                        )
+                    }.getOrNull()
+                }
             } finally {
                 runCatching { folder.close(false) }
             }
